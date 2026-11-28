@@ -54,7 +54,7 @@ jobs:
 
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.23'
+          go-version: '1.26.11'
 
       - uses: aux4/action@v1
         with:
@@ -69,7 +69,7 @@ jobs:
 
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.23'
+          go-version: '1.26.11'
 
       - uses: aux4/action@v1
         with:
@@ -86,7 +86,25 @@ jobs:
 
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.23'
+          go-version: '1.26.11'
+
+      - name: Verify release version is unused before upload
+        env:
+          LEVEL: ${{ inputs.level || 'patch' }}
+        run: |
+          version=$(jq -er .version package/.aux4)
+          IFS=. read -r major minor patch <<< "$version"
+          case "$LEVEL" in
+            major) next="$((major + 1)).0.0" ;;
+            minor) next="$major.$((minor + 1)).0" ;;
+            patch) next="$major.$minor.$((patch + 1))" ;;
+            *) exit 1 ;;
+          esac
+          tags=$(git ls-remote --tags origin "refs/tags/v$next")
+          if [[ -n "$tags" ]]; then
+            echo "Release tag v$next already exists" >&2
+            exit 1
+          fi
 
       - name: Mint prod hub publish token
         id: mint
